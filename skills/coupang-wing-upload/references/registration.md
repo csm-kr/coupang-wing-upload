@@ -1,0 +1,43 @@
+# 판매자 배송 상품 등록 기준
+
+## 자료와 입력값
+
+| 항목 | 적용 기준 |
+| --- | --- |
+| 상품명 | 마진계산기의 해당 상품 행에서 노출명을 그대로 가져온다. 필요하면 판매자용 등록상품명과 구매옵션 정보를 제외한 제품명을 별도로 확인한다. |
+| 브랜드와 품번 | 판매자가 무브랜드로 확정한 상품은 `GENERIC`을 쓴다. 첫 상품인 유모차 핸드머프는 Wing의 브랜드를 `GENERIC`으로 두고 상세페이지의 `옐로픽` 표기를 유지한다. 공식 GTIN 또는 제조사 품번이 있으면 실물 표기나 공급처 자료와 대조한다. 공식 식별번호가 없는 무브랜드 상품은 쿠팡의 예외를 적용한다. [쿠팡 식별번호 정책](https://developers.coupang.com/ko/notices/clarification-on-product-identifier-gtinmodel-number-requirement-and-scopepublis) |
+| 카테고리와 옵션 | 후보 카테고리를 받아 정확한 하위 코드를 확인하고 메타정보에서 필수 구매옵션·허용값·단위를 검증한다. 색상에는 실물의 색감이나 마감이 드러나는 구체적인 이름을 사용한다. 무광 검정은 `매트 블랙`, 짙은 파랑은 `딥 블루`로 적을 수 있다. 유모차 핸드머프는 `77116`에서 `색상=매트 블랙`, `수량=1세트`, 검색 필터 `분리/일체 여부=분리형`을 사용한다. 판매 가능 수량은 사용자가 정한 `maximumBuyCount=99`, 판매 단위는 `unitCount=1`이다. |
+| 가격 | `salePrice`는 해당 옵션의 시트 판매가다. 요청한 정상가에 근거가 있으면 `originalPrice`와 `originalPriceEvidence`에 넣고, 비교가격 근거가 없으면 판매가와 같은 금액으로 검토한다. 자동 가격 조정은 `active: false`를 기본으로 한다. [가격 설정](https://developers.coupang.com/ko/api/products/product-creation) · [가격 비교 표시 기준](https://www.law.go.kr/admRulLsInfoP.do?admRulSeq=2100000184414) |
+| 대표·추가 이미지 | `썸네일` 중 확정한 대표 1장과 `추가이미지` 파일을 사용한다. 대표는 3MB 이하 정사각형 JPG 또는 PNG, 추가 이미지는 최대 9장이다. 이미지 URL이 로그인 없이 원본을 반환하는지 확인한다. |
+| 상세페이지 | `상세페이지`의 WebP를 섹션 번호순으로 넣고, 움직이는 파일을 식별한다. 랭올 공개 링크나 승인된 이미지 호스팅으로 쿠팡이 읽을 수 있는 지속적인 HTTPS URL을 확보한다. API에는 섹션마다 `IMAGE_NO_SPACE`와 `detailType=IMAGE`로 파일 주소를 보낸다. 유모차 핸드머프에서는 쿠팡 CDN이 움직이는 WebP를 정지 PNG로 변환했다. 움직임이 필요하면 동일한 임시저장 상품의 `상세설명 → 기본 등록 → 이미지 업로드`에서 원본 `.webp` 파일을 번호순으로 올리고 미리보기에서 재생을 확인한다. [상품 생성 규격](https://developers.coupang.com/ko/api/products/product-creation) · [Wing 상품등록 안내](https://marketplace.coupang.com/mba/listing) |
+| 검색 필터 | 실제로 판매하는 옵션의 치수를 우리 상세페이지에서 확인한다. 분리 여부와 성별을 해당 카테고리 허용값으로 입력하고, 겉감은 실제 공급품의 자료와 대조한다. 예를 들어 카테고리 `77116`의 성별 허용값 중 하나는 `남녀공용-성인용`이다. |
+| 검색어 | 시트의 핵심어와 승인된 경로에서 얻은 쿠팡 연관 검색어, 관련 경쟁 상품의 검색어를 모아 중복을 제거한다. 단어당 20자 이내, 최대 20개다. 카탈로그 상품 검색은 상품 조회에 쓸 수 있고, 연관 검색어 목록은 사용자가 보거나 제공한 자료에서 확보한다. [검색어 제한](https://developers.coupang.com/ko/faq/what-are-the-rules-for-search-keywords-for-product-listing) · [카탈로그 검색](https://developers.coupang.com/ko/api/products/coupang-find-search-api) |
+| 제조사와 인증 | 1688 또는 공급처 문서에서 실제 제품의 제조사나 수입자를 확인한다. 인증 필요 여부는 제품 용도·재질과 공식 기준에 맞춰 판단한다. 대상 모델의 인증 번호나 인증 유형을 메타정보에 맞게 입력한다. [제품안전정보센터](https://www.safetykorea.kr/policy/targetsSafetyStandard) |
+| 상품정보제공고시 | 카테고리에 맞는 고시 양식 하나를 선택한다. 소재·치수·제조국 및 제조사·수입자는 상품 자료의 확인값을 사용한다. 취급 시 주의사항은 실제 상세페이지를 참조하도록 하고, 품질보증기준에는 ‘제품 이상 시 공정거래위원회 고시 「소비자분쟁해결기준」에 의거하여 보상합니다.’를 사용한다. A/S에는 해당 판매자가 지정한 업무 연락처를 입력한다. |
+| 배송과 판매 조건 | 판매자 배송과 출고 소요일 3일이 기본이다. 택배사·배송비·출고지·반품지·반품비·재고는 판매자 설정과 대상 상품을 확인한다. 로켓그로스는 별도 요청 때 다룬다. 기본값은 병행수입 아님, 전체 연령, 1인당 구매 제한 없음, 판매 기간 제한 없음, 과세다. API 기간 필드는 운영 의도에 맞는 시작일과 장기 종료일을 사용한다. |
+
+## 제조사 확인
+
+1. 마진계산기의 실제 공급처 상품에서 상품번호, 상품정보제공고시, 제조사와 수입자 표기를 확인한다. 사진과 함께 치수, 소재, 체결 방식, 구성, 포장 또는 모델 표기를 기록한다.
+2. 1688에서 공급처의 원본 이미지와 제품 특성으로 검색한다. 비슷한 제품을 판매하는 공장을 소싱 후보로 찾고, 상품 링크와 법인·공장명, 확인된 공개 사업장 주소, 실제와 일치하는 사양을 검토안에 남긴다. 제조공장은 공급처 문서, 실물 라벨 또는 확인 가능한 동일 모델과 조달 관계로 확정한다.
+3. 확인된 공장명은 제조사에 옮기고, 확인된 수입자 표기는 고시의 `제조자(수입자)`에 반영한다. 공장 확인이 남으면 임시저장에는 확인한 공급처 표기에 `제조공장 확인 중`을 붙이고 1688 후보를 검토안에 기록한다.
+
+## 공식 API로 검토하고 임시저장
+
+스킬 폴더에서 아래 명령을 실행한다. API 응답에 판매자 연락처와 주소가 포함될 수 있으므로 필요한 값만 검토안에 옮긴다.
+
+```bash
+python3 scripts/wing_draft.py category-list
+python3 scripts/wing_draft.py category-meta 77116
+python3 scripts/wing_draft.py list '핸드머프'
+python3 scripts/wing_draft.py outbound
+python3 scripts/wing_draft.py returns
+python3 scripts/wing_draft.py prepare /path/to/product-input.json
+python3 scripts/wing_draft.py save-draft /path/to/product-input.json
+python3 scripts/wing_draft.py get SELLER_PRODUCT_ID
+```
+
+- 랭올 공개 링크를 쓰는 경우, 배포된 랭올 CLI에서 선택한 파일들의 `raengol publish ... --json` 출력을 확보한다. 이미지 입력에 랭올 전체 파일 경로를 넣고, 두 명령에 `--published-images /path/to/published-images.json`을 추가한다. 쿠팡이 로그인 없이 파일을 GET할 수 있는지 확인한다.
+- 입력 파일은 [상품 생성 API](https://developers.coupang.com/ko/api/products/product-creation)의 판매자 배송 요청을 기준으로 쓴다. 등록안의 `displayCategoryCode`, `displayProductName`, `vendorUserId` 및 실제 배송·반품·A/S 필드는 상품과 판매자 확인값으로 채운다. `vendorId`는 저장 시 자격 증명의 업체코드를 사용한다.
+- 각 옵션에 `itemName`, `externalVendorSku`, `salePrice`, `maximumBuyCount`, `unitCount`, `attributes`, `notices`, `certifications`, `representativeImage` URL, `additionalImages` URL 목록, `detailImages` URL 목록을 넣는다. `prepare`는 이미지 목록·상세 이미지 콘텐츠와 임시저장 요청을 보여준다. `save-draft`는 같은 입력으로 필수값과 중복을 다시 확인한다.
+- `save-draft`는 요청 직전과 응답을 자격 증명 폴더 옆 `draft-requests`에 기록한다. 응답이 불확실하면 상품명·SKU로 확인하고 이전 요청 기록을 함께 확인한다. 생성 응답의 `sellerProductId`로 재조회해 상태와 가격, 옵션 및 콘텐츠를 대조한다. [상품 단건 조회](https://developers.coupang.com/ko/api/products/querying-product?market=KR)
