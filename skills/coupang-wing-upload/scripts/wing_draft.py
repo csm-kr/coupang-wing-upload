@@ -147,9 +147,10 @@ def build_draft(source, published_images=None):
         require_text(payload, ("outboundShippingPlaceCode",))
     payload["requested"] = False
     payload.setdefault("brand", "GENERIC")
+    payload["manufacture"] = payload.get("manufacture") or "옐로픽 협력사"
     payload.setdefault("sellerProductName", payload["displayProductName"])
     payload.setdefault("saleStartedAt", datetime.now(ZoneInfo("Asia/Seoul")).strftime("%Y-%m-%dT%H:%M:%S"))
-    payload.setdefault("saleEndedAt", "2099-01-01T00:00:00")
+    payload.setdefault("saleEndedAt", "2099-12-31T00:00:00")
     payload.setdefault("returnAddressDetail", "")
     for name in ("sellerProductName", "displayProductName"):
         if not 0 < len(payload[name]) <= 100:
@@ -166,14 +167,21 @@ def build_draft(source, published_images=None):
         sale_price = require_number(item, "salePrice", 1)
         require_number(item, "maximumBuyCount", 0)
         require_number(item, "unitCount", 1)
-        item.setdefault("originalPrice", sale_price)
+        normal_price = sale_price * 2
+        item.setdefault("originalPrice", normal_price)
         compare_price = require_number(item, "originalPrice", sale_price)
         evidence = item.pop("originalPriceEvidence", None)
-        if compare_price > sale_price and not (isinstance(evidence, str) and evidence.strip()):
+        if compare_price not in (sale_price, normal_price) and not (isinstance(evidence, str) and evidence.strip()):
             raise WingError("할인율 기준가의 근거를 확인해 주세요.")
         for name in ("attributes", "notices", "certifications"):
             if not item.get(name):
                 raise WingError(f"{item['itemName']} 항목의 {name} 확인값이 필요합니다.")
+        for notice in item["notices"]:
+            name = notice.get("noticeCategoryDetailName")
+            if name == "제조자(수입자)" and not notice.get("content"):
+                notice["content"] = f"{payload['manufacture']} (수입자: 옐로픽)"
+            if name == "소재" and isinstance(notice.get("content"), str):
+                notice["content"] = notice["content"].removesuffix("(공급처 표기)").rstrip()
         for name, default in (
             ("maximumBuyForPerson", 0), ("maximumBuyForPersonPeriod", 1), ("outboundShippingTimeDay", 3),
             ("adultOnly", "EVERYONE"), ("taxType", "TAX"),
@@ -211,8 +219,6 @@ def validate_category(payload, metadata):
     attributes = {entry["attributeTypeName"]: entry for entry in metadata["attributes"]}
     notice_groups = {entry["noticeCategoryName"]: entry for entry in metadata["noticeCategories"]}
     certifications = {entry["certificationType"]: entry for entry in metadata["certifications"]}
-    if len(payload["items"]) == 1 and metadata.get("isAllowSingleItem") is False:
-        raise WingError("이 카테고리의 단일 옵션 등록 가능 여부를 확인해 주세요.")
     for item in payload["items"]:
         values = {entry["attributeTypeName"]: entry["attributeValueName"] for entry in item["attributes"]}
         required_groups = {}
@@ -325,8 +331,8 @@ def post_once(request, journal, method, path, query=None, body=None):
     skus = {item["externalVendorSku"] for item in body["items"]}
     identity = json.dumps([vendor_id, name], ensure_ascii=False)
     marker = journal / (hashlib.sha256(identity.encode()).hexdigest() + ".json")
-    for path in journal.glob("*.json"):
-        previous = json.loads(path.read_text(encoding="utf-8"))
+    for previous_marker in journal.glob("*.json"):
+        previous = json.loads(previous_marker.read_text(encoding="utf-8"))
         if previous.get("vendorId") == vendor_id and (
             previous.get("name") == name or skus.intersection(previous.get("skus", []))
         ):

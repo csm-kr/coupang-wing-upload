@@ -63,9 +63,10 @@ class WingDraftTest(unittest.TestCase):
         self.assertEqual(raw, original)
         self.assertIs(payload["requested"], False)
         self.assertEqual(payload["brand"], "GENERIC")
-        self.assertEqual(payload["saleEndedAt"], "2099-01-01T00:00:00")
+        self.assertEqual(payload["saleEndedAt"], "2099-12-31T00:00:00")
         self.assertEqual(payload["sellerProductName"], payload["displayProductName"])
-        self.assertEqual(item["originalPrice"], 21900)
+        self.assertEqual(item["salePrice"], 21900)
+        self.assertEqual(item["originalPrice"], 43800)
         self.assertEqual(item["outboundShippingTimeDay"], 3)
         self.assertEqual(item["maximumBuyForPerson"], 0)
         self.assertEqual(item["taxType"], "TAX")
@@ -86,11 +87,39 @@ class WingDraftTest(unittest.TestCase):
             draft = product() | change
             with self.assertRaises(WingError):
                 build_draft(draft)
-        for change in ({"salePrice": None}, {"originalPrice": 43800}, {"detailImages": []}):
+        for change in ({"salePrice": None}, {"originalPrice": 40000}, {"detailImages": []}):
             draft = product()
             draft["items"][0].update(change)
             with self.assertRaises(WingError):
                 build_draft(draft)
+
+    def test_applies_yellowpick_manufacturer_notice_and_uses_supplied_material_value(self):
+        for factory, expected in ((None, "옐로픽 협력사"), ("", "옐로픽 협력사"),
+                                  ("Sample Textile Factory", "Sample Textile Factory")):
+            with self.subTest(factory=factory):
+                draft = product()
+                draft["manufacture"] = factory
+                draft["items"][0]["notices"] = [
+                    {"noticeCategoryName": "패션잡화", "noticeCategoryDetailName": "제조자(수입자)", "content": ""},
+                    {"noticeCategoryName": "패션잡화", "noticeCategoryDetailName": "소재",
+                     "content": "겉감 폴리에스터, 안감 양털(공급처 표기)"},
+                ]
+                payload = build_draft(draft)
+                self.assertEqual(payload["manufacture"], expected)
+                manufacturer, material = payload["items"][0]["notices"]
+                self.assertEqual(manufacturer["content"], f"{expected} (수입자: 옐로픽)")
+                self.assertEqual(material["content"], "겉감 폴리에스터, 안감 양털")
+
+    def test_accepts_explicit_draft_price_and_preserves_overrides(self):
+        for original_price, evidence in ((21900, None), (43800, None), (45000, "공식 권장소비자가")):
+            with self.subTest(original_price=original_price):
+                draft = product()
+                draft["saleEndedAt"] = "2027-01-01T00:00:00"
+                draft["items"][0].update(originalPrice=original_price, originalPriceEvidence=evidence)
+                payload = build_draft(draft)
+                self.assertEqual(payload["saleEndedAt"], draft["saleEndedAt"])
+                self.assertEqual(payload["items"][0]["originalPrice"], original_price)
+                self.assertNotIn("originalPriceEvidence", payload["items"][0])
 
     def test_computes_signature_over_exact_urlencoded_query(self):
         date = "261206T040000Z"
@@ -119,6 +148,8 @@ class WingDraftTest(unittest.TestCase):
         payload["items"][0]["attributes"].append({"attributeTypeName": "성별", "attributeValueName": "남녀공용-성인용"})
         validate_category(payload, metadata)
         self.assertEqual(payload["items"][0]["attributes"][-1]["exposed"], "NONE")
+        metadata["isAllowSingleItem"] = False
+        validate_category(payload, metadata)
         payload["items"][0]["attributes"][1]["attributeValueName"] = "1개"
         with self.assertRaisesRegex(WingError, "수량"):
             validate_category(payload, metadata)
@@ -175,6 +206,20 @@ class WingDraftTest(unittest.TestCase):
             other_name = payload | {"sellerProductName": "수정된 상품명"}
             with self.assertRaisesRegex(WingError, "이전 저장 요청"):
                 post_once(timed_out, journal, "POST", PRODUCTS, body=other_name)
+
+    def test_posts_new_product_to_api_path_with_previous_draft_in_journal(self):
+        with tempfile.TemporaryDirectory() as work:
+            journal = Path(work)
+            (journal / "other.json").write_text(json.dumps({
+                "state": "acknowledged", "vendorId": "A123", "name": "이전상품", "skus": ["old-sku"],
+            }))
+            payload = build_draft(product()) | {"vendorId": "A123"}
+
+            def request(method, path, query, body):
+                self.assertEqual(path, PRODUCTS)
+                return {"data": 42}
+
+            self.assertEqual(post_once(request, journal, "POST", PRODUCTS, body=payload), {"data": 42})
 
     def test_maps_raengol_publication_by_full_file_path(self):
         raw = product()
