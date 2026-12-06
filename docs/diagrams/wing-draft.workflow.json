@@ -2,13 +2,13 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "쿠팡 Wing 임시저장과 움직이는 이미지 확인",
+    "title": "쿠팡 임시저장과 움직이는 상세 이미지",
     "locale": "ko",
     "quality_profile": "showcase",
     "output": "wing-draft.html",
     "repository": {
       "url": "https://github.com/csm-kr/coupang-wing-upload",
-      "revision": "a9761ea317747f32f16534664057f15184faf251"
+      "revision": "4221f0ddc81caecd5d89d4e2d91530461de94b25"
     },
     "legend": {
       "mode": "hidden"
@@ -17,272 +17,198 @@
   "lanes": [
     {
       "id": "prepare",
-      "label": "자료 준비"
+      "label": "상품 자료"
     },
     {
       "id": "api",
       "label": "쿠팡 Open API"
     },
     {
-      "id": "status",
-      "label": "API 저장 결과"
+      "id": "wing",
+      "label": "ego lite · Wing"
     },
     {
-      "id": "images",
-      "label": "상세 이미지 검증"
-    },
-    {
-      "id": "finish",
-      "label": "결과 확인"
+      "id": "verify",
+      "label": "저장 검증"
     }
   ],
   "mainPath": [
-    "sheet",
-    "assets",
-    "review",
-    "save",
-    "query",
-    "frames",
-    "result"
+    "data",
+    "files",
+    "draft",
+    "batch",
+    "finish",
+    "check",
+    "update"
   ],
   "nodes": [
     {
-      "id": "sheet",
+      "id": "data",
       "lane": "prepare",
       "col": 0,
       "type": "external",
-      "label": "상품 자료 확인",
-      "sublabel": "Sheets API 또는 브라우저",
+      "label": "상품 정보 확인",
+      "sublabel": "마진계산기 · 공급처",
       "sources": [
         {
           "path": "skills/coupang-wing-upload/SKILL.md",
           "line": 8,
-          "end_line": 10
-        },
-        {
-          "path": "skills/coupang-wing-upload/SKILL.md",
-          "line": 16,
-          "end_line": 16
+          "end_line": 8
         },
         {
           "path": "skills/coupang-wing-upload/references/registration.md",
-          "line": 19,
-          "end_line": 23
+          "line": 10,
+          "end_line": 10
         }
       ]
     },
     {
-      "id": "assets",
+      "id": "files",
       "lane": "prepare",
       "col": 1,
       "type": "cloud",
-      "label": "랭올 원본과 공개 링크",
-      "sublabel": "랭올 CLI · HTTPS GET",
+      "label": "상세 원본 준비",
+      "sublabel": "랭올 CLI · 번호 · 프레임",
       "sources": [
+        {
+          "path": "skills/coupang-wing-upload/references/registration.md",
+          "line": 28,
+          "end_line": 28
+        },
         {
           "path": "README.md",
-          "line": 47,
-          "end_line": 59
+          "line": 45,
+          "end_line": 45
         }
       ]
     },
     {
-      "id": "review",
-      "lane": "prepare",
-      "col": 2,
-      "type": "backend",
-      "label": "등록값과 원본 확인",
-      "sublabel": "카테고리 API · 로컬 미리보기",
-      "sources": [
-        {
-          "path": "skills/coupang-wing-upload/SKILL.md",
-          "line": 9,
-          "end_line": 11
-        },
-        {
-          "path": "skills/coupang-wing-upload/scripts/wing_draft.py",
-          "line": 368,
-          "end_line": 374
-        },
-        {
-          "path": "skills/coupang-wing-upload/scripts/wing_draft.py",
-          "line": 399,
-          "end_line": 409
-        }
-      ]
-    },
-    {
-      "id": "save",
+      "id": "draft",
       "lane": "api",
-      "col": 2,
+      "col": 1,
       "type": "cloud",
       "label": "상품 임시저장",
-      "sublabel": "중복 확인 · requested=false",
+      "sublabel": "POST · requested=false",
       "sources": [
         {
           "path": "skills/coupang-wing-upload/scripts/wing_draft.py",
-          "line": 275,
-          "end_line": 301
+          "line": 281,
+          "end_line": 307
         },
         {
-          "path": "skills/coupang-wing-upload/scripts/wing_draft.py",
-          "line": 198,
-          "end_line": 207
+          "path": "skills/coupang-wing-upload/references/registration.md",
+          "line": 29,
+          "end_line": 29
         }
       ]
     },
     {
-      "id": "query",
-      "lane": "status",
-      "col": 2,
-      "type": "cloud",
-      "label": "임시저장 재조회",
-      "sublabel": "같은 상품 ID로 GET",
-      "sources": [
-        {
-          "path": "skills/coupang-wing-upload/scripts/wing_draft.py",
-          "line": 301,
-          "end_line": 314
-        }
-      ]
-    },
-    {
-      "id": "frames",
-      "lane": "images",
-      "col": 2,
-      "type": "backend",
-      "label": "WebP 프레임 대조",
-      "sublabel": "쿠팡 CDN · 공개 HTTPS GET",
-      "sources": [
-        {
-          "path": "skills/coupang-wing-upload/SKILL.md",
-          "line": 11,
-          "end_line": 11
-        },
-        {
-          "path": "README.md",
-          "line": 73,
-          "end_line": 75
-        }
-      ]
-    },
-    {
-      "id": "upload",
-      "lane": "images",
+      "id": "batch",
+      "lane": "wing",
       "col": 1,
       "type": "frontend",
-      "label": "원본 WebP 직접 올리기",
-      "sublabel": "예슬 탭 · 사용자 조작",
+      "label": "WebP 일괄 선택",
+      "sublabel": "예슬 프로필 한 탭",
       "sources": [
         {
           "path": "skills/coupang-wing-upload/references/registration.md",
-          "line": 6,
-          "end_line": 12
+          "line": 30,
+          "end_line": 30
         },
         {
           "path": "skills/coupang-wing-upload/SKILL.md",
-          "line": 11,
-          "end_line": 17
+          "line": 12,
+          "end_line": 12
         }
       ]
     },
     {
-      "id": "preview",
-      "lane": "images",
-      "col": 0,
+      "id": "finish",
+      "lane": "wing",
+      "col": 2,
       "type": "frontend",
-      "label": "Wing 미리보기·저장",
-      "sublabel": "섹션 순서 · 움직임 확인",
+      "label": "누락 확인 후 저장",
+      "sublabel": "빠진 파일 추가 · 예비 제거",
       "sources": [
         {
-          "path": "README.md",
-          "line": 35,
-          "end_line": 37
-        },
-        {
-          "path": "skills/coupang-wing-upload/SKILL.md",
-          "line": 11,
-          "end_line": 17
+          "path": "skills/coupang-wing-upload/references/registration.md",
+          "line": 30,
+          "end_line": 30
         }
       ]
     },
     {
-      "id": "result",
-      "lane": "finish",
+      "id": "check",
+      "lane": "verify",
       "col": 2,
       "type": "backend",
-      "label": "결과 기록",
-      "sublabel": "같은 ID · 재생 확인 또는 대기",
+      "label": "이미지와 재생 대조",
+      "sublabel": "GET · CDN · Wing 화면",
       "sources": [
         {
-          "path": "skills/coupang-wing-upload/scripts/wing_draft.py",
-          "line": 399,
-          "end_line": 400
-        },
-        {
           "path": "skills/coupang-wing-upload/references/registration.md",
-          "line": 42,
-          "end_line": 43
+          "line": 31,
+          "end_line": 31
         },
         {
           "path": "README.md",
-          "line": 35,
-          "end_line": 37
+          "line": 49,
+          "end_line": 49
+        }
+      ]
+    },
+    {
+      "id": "update",
+      "lane": "verify",
+      "col": 3,
+      "type": "cloud",
+      "label": "상대 경로로 수정",
+      "sublabel": "공식 PUT · 수정 후 재조회",
+      "sources": [
+        {
+          "path": "skills/coupang-wing-upload/references/registration.md",
+          "line": 31,
+          "end_line": 31
+        },
+        {
+          "path": "README.md",
+          "line": 49,
+          "end_line": 49
         }
       ]
     }
   ],
   "edges": [
     {
-      "id": "sheet-assets",
-      "from": "sheet",
-      "to": "assets"
+      "id": "data-files",
+      "from": "data",
+      "to": "files"
     },
     {
-      "id": "assets-review",
-      "from": "assets",
-      "to": "review"
+      "id": "files-draft",
+      "from": "files",
+      "to": "draft"
     },
     {
-      "id": "review-save",
-      "from": "review",
-      "to": "save"
+      "id": "draft-batch",
+      "from": "draft",
+      "to": "batch"
     },
     {
-      "id": "save-query",
-      "from": "save",
-      "to": "query"
+      "id": "batch-finish",
+      "from": "batch",
+      "to": "finish"
     },
     {
-      "id": "query-frames",
-      "from": "query",
-      "to": "frames"
+      "id": "finish-check",
+      "from": "finish",
+      "to": "check"
     },
     {
-      "id": "frames-result",
-      "from": "frames",
-      "to": "result",
-      "label": "검증 통과"
-    },
-    {
-      "id": "frames-upload",
-      "from": "frames",
-      "to": "upload",
-      "label": "움직임 손실",
-      "role": "branch",
-      "variant": "emphasis"
-    },
-    {
-      "id": "upload-preview",
-      "from": "upload",
-      "to": "preview"
-    },
-    {
-      "id": "preview-result",
-      "from": "preview",
-      "to": "result",
-      "label": "저장 결과 확인",
-      "role": "return"
+      "id": "check-update",
+      "from": "check",
+      "to": "update",
+      "label": "순서·필드 수정"
     }
   ]
 }
